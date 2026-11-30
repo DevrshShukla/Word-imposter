@@ -1,5 +1,7 @@
 import { PublicRoomDTO, PublicPlayerDTO, PrivateAssignmentDTO, LeaderboardEntryDTO } from '../types/game.types';
 
+const LIVE_BACKEND_ORIGIN = 'https://word-imposter-d8cw.onrender.com';
+
 // Smart API base resolver: handles trailing slashes, missing /api/v1, or empty env
 function getApiBase(): string {
   const envUrl = import.meta.env.VITE_API_BASE_URL?.trim();
@@ -7,7 +9,17 @@ function getApiBase(): string {
     const clean = envUrl.replace(/\/+$/, '');
     return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
   }
-  return '/api/v1';
+
+  // If running locally on localhost, use relative /api/v1 via Vite proxy
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return '/api/v1';
+  }
+
+  // Live deployment fallback (e.g. Vercel frontend calling Render backend)
+  return `${LIVE_BACKEND_ORIGIN}/api/v1`;
 }
 
 const API_BASE = getApiBase();

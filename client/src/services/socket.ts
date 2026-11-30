@@ -2,13 +2,25 @@ import { io, Socket } from 'socket.io-client';
 import { useGameStore } from '../stores/gameStore';
 import { sound } from '../utils/audio';
 
+const LIVE_BACKEND_ORIGIN = 'https://word-imposter-d8cw.onrender.com';
+
 function getSocketUrl(): string | undefined {
   const raw = import.meta.env.VITE_SOCKET_URL?.trim();
   if (raw && raw !== '') {
     // Strip trailing /api/v1 or trailing slashes because Socket.IO connects to the server root
     return raw.replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '');
   }
-  return undefined;
+
+  // If running locally, let Socket.IO use same-origin / proxy
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return undefined;
+  }
+
+  // Live deployment fallback (e.g. Vercel frontend connecting to Render backend)
+  return LIVE_BACKEND_ORIGIN;
 }
 
 class SocketService {
