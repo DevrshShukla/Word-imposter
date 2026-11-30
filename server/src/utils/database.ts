@@ -28,6 +28,17 @@ export async function connectDatabase(): Promise<string> {
     return mongoose.connection.host;
   }
 
+  // Fast-track isolated in-memory DB during automated unit / integration tests
+  if (process.env.NODE_ENV === 'test') {
+    if (!mongoMemoryServer) {
+      mongoMemoryServer = await MongoMemoryServer.create();
+    }
+    const memoryUri = mongoMemoryServer.getUri();
+    await mongoose.connect(memoryUri);
+    setupConnectionListeners();
+    return memoryUri;
+  }
+
   const rawUri = process.env.MONGODB_URI?.trim() || DEFAULT_MONGODB_URI;
   const uri = rawUri.replace(/^["']|["']$/g, '');
 
@@ -50,6 +61,12 @@ export async function connectDatabase(): Promise<string> {
     console.warn(
       'Tip: If deploying on Render, make sure "0.0.0.0/0" is added under Network Access in MongoDB Atlas.'
     );
+
+    // In production, never silently fall back to in-memory DB
+    if (process.env.NODE_ENV === 'production' && process.env.MONGODB_URI) {
+      console.error('Fatal: Cannot fall back to in-memory MongoDB in production.');
+      throw err;
+    }
 
     console.log('Starting in-memory MongoDB server to ensure service remains operational...');
     mongoMemoryServer = await MongoMemoryServer.create();

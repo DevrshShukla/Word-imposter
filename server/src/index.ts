@@ -76,7 +76,7 @@ const apiLimiter = rateLimit({
 app.use('/api/v1', apiLimiter, apiRouter);
 
 // 4. Production Health Check Endpoint
-app.get('/health', (_req, res) => {
+app.get('/health', (_req: express.Request, res: express.Response) => {
   const isDbConnected = mongoose.connection.readyState === 1;
   const status = isDbConnected ? 'healthy' : 'degraded';
   res.status(isDbConnected ? 200 : 503).json({
@@ -122,7 +122,7 @@ if (clientDistPath) {
   app.use(express.static(clientDistPath));
 
   // SPA fallback for client-side routing
-  app.get('*', (req, res, next) => {
+  app.get('*', (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/socket.io') || req.path === '/health') {
       return next();
     }
